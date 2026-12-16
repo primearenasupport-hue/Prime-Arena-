@@ -214,7 +214,7 @@ class HomeScreen extends StatelessWidget {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (_) => const WalletScreen(),
+                    builder: (_) => WalletScreen(),
                   ),
                 );
               }
@@ -232,7 +232,7 @@ class HomeScreen extends StatelessWidget {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (_) => const SettingsScreen(),
+                    builder: (_) => SettingsScreen(),
                   ),
                 );
               }
