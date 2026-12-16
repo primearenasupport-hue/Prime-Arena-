@@ -11,19 +11,40 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@v2
         with:
           channel: stable
 
       - name: Create Flutter project
         run: flutter create --platforms=android --project-name prime_arena .
 
-      - name: Add app code
-        run: cp main.dart lib/main.dart
+      - name: Prepare app files
+        run: |
+          cp main.dart lib/main.dart
+          mkdir -p assets/images assets/audio
+          cp prime_arena_icon.png assets/images/
+          cp free_fire_max.png assets/images/
+          cp button.mp3 assets/audio/
+
+      - name: Configure dependencies
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("pubspec.yaml")
+          s = p.read_text()
+          s = s.replace("dependencies:\n", "dependencies:\n  audioplayers: ^6.1.0\n", 1)
+          s = s.replace("  uses-material-design: true", """  uses-material-design: true
+            assets:
+              - assets/images/prime_arena_icon.png
+              - assets/images/free_fire_max.png
+              - assets/audio/button.mp3""", 1)
+          p.write_text(s)
+          PY
+
+      - name: Get packages
+        run: flutter pub get
 
       - name: Build APK
         run: flutter build apk --release
@@ -33,4 +54,3 @@ jobs:
         with:
           name: prime-arena-apk
           path: build/app/outputs/flutter-apk/app-release.apk
-          
