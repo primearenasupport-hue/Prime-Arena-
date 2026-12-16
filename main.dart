@@ -83,12 +83,15 @@ class _SplashScreenState extends State<SplashScreen>
 
     if (AppPrefs.vibration) {
       HapticFeedback.lightImpact();
+
       Timer(const Duration(milliseconds: 850), () {
         if (mounted) HapticFeedback.selectionClick();
       });
+
       Timer(const Duration(milliseconds: 1750), () {
         if (mounted) HapticFeedback.selectionClick();
       });
+
       Timer(const Duration(milliseconds: 2650), () {
         if (mounted) HapticFeedback.lightImpact();
       });
@@ -97,7 +100,9 @@ class _SplashScreenState extends State<SplashScreen>
     Timer(const Duration(seconds: 3), () {
       if (mounted) {
         Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const HomeScreen()),
+          MaterialPageRoute(
+            builder: (_) => const HomeScreen(),
+          ),
         );
       }
     });
@@ -214,7 +219,7 @@ class HomeScreen extends StatelessWidget {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (_) => WalletScreen(),
+                    builder: (_) => const WalletScreen(),
                   ),
                 );
               }
@@ -232,7 +237,7 @@ class HomeScreen extends StatelessWidget {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (_) => SettingsScreen(),
+                    builder: (_) => const SettingsScreen(),
                   ),
                 );
               }
@@ -581,9 +586,6 @@ class TournamentScreen extends StatelessWidget {
 
 // MAP LIST SCREEN
 
-
-// MAP LIST SCREEN
-
 class MapListScreen extends StatelessWidget {
   final String title;
   final List<List<String>> maps;
@@ -665,7 +667,7 @@ class MapListScreen extends StatelessWidget {
                           'HEADSHOT ONLY',
                           style: TextStyle(
                             color: Color(0xFFFFD36E),
-                            fontWeight: FontWeight.bold,
+                               fontWeight: FontWeight.bold,
                             letterSpacing: 1,
                           ),
                         ),
@@ -677,32 +679,27 @@ class MapListScreen extends StatelessWidget {
                                 '50 SLOTS LEFT',
                                 style: TextStyle(
                                   color: Colors.white70,
+                                  fontSize: 12,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
                             ),
-                            ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: purple,
-                                foregroundColor: Colors.white,
-                              ),
-                              onPressed: () async {
-                                await FeedbackService.tap();
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context)
-                                      .showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                        'Match joining is not connected yet.',
-                                      ),
+                            const SizedBox(width: 8),
+                            TextButton(
+                              onPressed: () {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Match joining is not connected yet.',
                                     ),
-                                  );
-                                }
+                                  ),
+                                );
                               },
                               child: const Text(
                                 'JOIN',
                                 style: TextStyle(
-                                  fontWeight: FontWeight.w900,
+                                  color: Color(0xFFFFD36E),
+                                  fontWeight: FontWeight.bold,
                                 ),
                               ),
                             ),
@@ -711,7 +708,7 @@ class MapListScreen extends StatelessWidget {
                       ],
                     ),
                   ),
-                ],
+                ),
               ),
             );
           },
@@ -721,4 +718,239 @@ class MapListScreen extends StatelessWidget {
   }
 }
 
-              
+// ================= WALLET SCREEN =================
+
+class WalletScreen extends StatefulWidget {
+  const WalletScreen({super.key});
+
+  @override
+  State<WalletScreen> createState() => _WalletScreenState();
+}
+
+class _WalletScreenState extends State<WalletScreen> {
+  final TextEditingController customAmountController =
+      TextEditingController();
+
+  int? selectedAmount;
+
+  final List<int> amounts = [20, 50, 60, 80, 100, 150];
+
+  @override
+  void dispose() {
+    customAmountController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: bg,
+      appBar: AppBar(
+        backgroundColor: bg,
+        foregroundColor: Colors.white,
+        title: const Text('WALLET'),
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(22),
+              decoration: BoxDecoration(
+                color: panel,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: gold),
+              ),
+              child: const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'DEMO BALANCE',
+                    style: TextStyle(color: Colors.white70),
+                  ),
+                  SizedBox(height: 10),
+                  Text(
+                    '₹0',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 34,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 25),
+            const Text(
+              'CUSTOM ADD',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: customAmountController,
+              keyboardType: TextInputType.number,
+              style: const TextStyle(color: Colors.white),
+              decoration: InputDecoration(
+                hintText: 'Enter demo amount',
+                hintStyle: const TextStyle(color: Colors.white54),
+                prefixText: '₹ ',
+                prefixStyle: const TextStyle(color: Colors.white),
+                filled: true,
+                fillColor: panel,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+            const SizedBox(height: 22),
+            const Text(
+              'SELECT AMOUNT',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: amounts.map((amount) {
+                final isSelected = selectedAmount == amount;
+
+                return ChoiceChip(
+                  label: Text('₹$amount'),
+                  selected: isSelected,
+                  selectedColor: red,
+                  backgroundColor: panel,
+                  labelStyle: const TextStyle(color: Colors.white),
+                  onSelected: (_) {
+                    setState(() {
+                      selectedAmount = amount;
+                      customAmountController.clear();
+                    });
+                  },
+                );
+              }).toList(),
+            ),
+            const Spacer(),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Demo wallet only. No real payment is available.',
+                      ),
+                    ),
+                  );
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: red,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                ),
+                child: const Text(
+                  'CONTINUE',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ================= SETTINGS SCREEN =================
+
+class SettingsScreen extends StatefulWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  bool soundEnabled = true;
+  bool vibrationEnabled = true;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: bg,
+      appBar: AppBar(
+        backgroundColor: bg,
+        foregroundColor: Colors.white,
+        title: const Text('SETTINGS'),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          SwitchListTile(
+            value: soundEnabled,
+            activeThumbColor: red,
+            title: const Text(
+              'Sound',
+              style: TextStyle(color: Colors.white),
+            ),
+            subtitle: const Text(
+              'Enable or disable app sounds',
+              style: TextStyle(color: Colors.white54),
+            ),
+            onChanged: (value) {
+              setState(() {
+                soundEnabled = value;
+              });
+            },
+          ),
+          const Divider(color: Colors.white24),
+          SwitchListTile(
+            value: vibrationEnabled,
+            activeThumbColor: red,
+            title: const Text(
+              'Vibration',
+              style: TextStyle(color: Colors.white),
+            ),
+            subtitle: const Text(
+              'Enable or disable vibration feedback',
+              style: TextStyle(color: Colors.white54),
+            ),
+            onChanged: (value) {
+              setState(() {
+                vibrationEnabled = value;
+              });
+            },
+          ),
+          const Divider(color: Colors.white24),
+          ListTile(
+            leading: const Icon(
+              Icons.info_outline,
+              color: gold,
+            ),
+            title: const Text(
+              'About Prime Arena',
+              style: TextStyle(color: Colors.white),
+            ),
+            onTap: () {
+              showAboutDialog(
+                context: context,
+                applicationName: 'PRIME ARENA',
+                applicationVersion: '1.0.0',
+                applicationLegalese: 'Gaming Tournament App',
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
