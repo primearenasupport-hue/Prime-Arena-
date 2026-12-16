@@ -581,6 +581,9 @@ class TournamentScreen extends StatelessWidget {
 
 // MAP LIST SCREEN
 
+
+// MAP LIST SCREEN
+
 class MapListScreen extends StatelessWidget {
   final String title;
   final List<List<String>> maps;
@@ -594,7 +597,10 @@ class MapListScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(
+        title: Text(title),
+        backgroundColor: bg,
+      ),
       body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
@@ -644,20 +650,75 @@ class MapListScreen extends StatelessWidget {
                   ),
                   Padding(
                     padding: const EdgeInsets.all(15),
-                    child: Row(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment:
-                                CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                map[0],
-                                style: const TextStyle(
-                                  fontSize: 16,
+                        Text(
+                          map[0],
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'HEADSHOT ONLY',
+                          style: TextStyle(
+                            color: Color(0xFFFFD36E),
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 1,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Row(
+                          children: [
+                            const Expanded(
+                              child: Text(
+                                '50 SLOTS LEFT',
+                                style: TextStyle(
+                                  color: Colors.white70,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                            ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: purple,
+                                foregroundColor: Colors.white,
+                              ),
+                              onPressed: () async {
+                                await FeedbackService.tap();
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context)
+                                      .showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Match joining is not connected yet.',
+                                      ),
+                                    ),
+                                  );
+                                }
+                              },
+                              child: const Text(
+                                'JOIN',
+                                style: TextStyle(
                                   fontWeight: FontWeight.w900,
                                 ),
                               ),
-                              const SizedBox(height: 8),
-                              const Text(
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
               
