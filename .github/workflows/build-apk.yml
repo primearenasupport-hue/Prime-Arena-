@@ -3,7 +3,7 @@ name: Build Prime Arena APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, master]
 
 jobs:
   build:
@@ -12,9 +12,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          cache: true
 
       - name: Create Flutter project
         run: flutter create --platforms=android --project-name prime_arena .
@@ -22,6 +28,7 @@ jobs:
       - name: Prepare app files
         run: |
           cp main.dart lib/main.dart
+          rm -rf test
           mkdir -p assets/images assets/audio
           cp prime_arena_icon.png assets/images/
           cp free_fire_max.png assets/images/
@@ -29,20 +36,26 @@ jobs:
           cp button.mp3 assets/audio/
           cp intro.mp3 assets/audio/
 
-      - name: Configure dependencies
+      - name: Add audioplayers
+        run: flutter pub add audioplayers
+
+      - name: Register assets
         run: |
           python3 - <<'PY'
           from pathlib import Path
           p = Path("pubspec.yaml")
           s = p.read_text()
-          s = s.replace("dependencies:\n", "dependencies:\n  audioplayers: ^6.1.0\n", 1)
-          s = s.replace("  uses-material-design: true", """  uses-material-design: true
-            assets:
-              - assets/images/prime_arena_icon.png
-              - assets/images/free_fire_max.png
-              - assets/images/lone_wolf.jpg
-              - assets/audio/button.mp3
-              - assets/audio/intro.mp3""", 1)
+          marker = "  uses-material-design: true"
+          assets = (
+              "  uses-material-design: true\n"
+              "\n"
+              "  assets:\n"
+              "    - assets/images/\n"
+              "    - assets/audio/"
+          )
+          if marker not in s:
+              raise SystemExit("uses-material-design line not found in pubspec.yaml")
+          s = s.replace(marker, assets, 1)
           p.write_text(s)
           PY
 
@@ -57,3 +70,4 @@ jobs:
         with:
           name: prime-arena-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
