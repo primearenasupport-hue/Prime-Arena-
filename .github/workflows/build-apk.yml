@@ -137,6 +137,29 @@ jobs:
           print("android patched, lint disabled")
           PY
 
+
+      - name: Maven mirror for Gradle plugins
+        run: |
+          mkdir -p ~/.gradle
+          cat > ~/.gradle/init.gradle.kts <<'KTS'
+          beforeSettings {
+              pluginManagement {
+                  repositories {
+                      maven(url = "https://maven-central.storage-download.googleapis.com/maven2")
+                      google()
+                      gradlePluginPortal()
+                      mavenCentral()
+                  }
+              }
+          }
+          allprojects {
+              repositories {
+                  maven(url = "https://maven-central.storage-download.googleapis.com/maven2")
+              }
+          }
+          KTS
+          cat ~/.gradle/init.gradle.kts
+
       - name: Get packages
         run: flutter pub get
 
