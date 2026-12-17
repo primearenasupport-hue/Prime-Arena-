@@ -35,9 +35,14 @@ jobs:
           cp lone_wolf.jpg assets/images/
           cp button.mp3 assets/audio/
           cp intro.mp3 assets/audio/
+          for f in cs_customs.png br_customs.png; do
+            if [ -f "$f" ]; then cp "$f" assets/images/; fi
+          done
 
-      - name: Add audioplayers
-        run: flutter pub add audioplayers
+      - name: Add packages
+        run: |
+          flutter pub add audioplayers
+          flutter pub add --dev flutter_launcher_icons
 
       - name: Register assets
         run: |
@@ -61,6 +66,20 @@ jobs:
 
       - name: Get packages
         run: flutter pub get
+
+      - name: Generate app icon
+        run: |
+          cat > flutter_launcher_icons.yaml <<'YAML'
+          flutter_launcher_icons:
+            android: true
+            ios: false
+            image_path: "assets/images/prime_arena_icon.png"
+            min_sdk_android: 21
+          YAML
+          dart run flutter_launcher_icons
+
+      - name: Set app name
+        run: sed -i 's/android:label="[^"]*"/android:label="Prime Arena"/' android/app/src/main/AndroidManifest.xml
 
       - name: Build APK
         run: flutter build apk --release
