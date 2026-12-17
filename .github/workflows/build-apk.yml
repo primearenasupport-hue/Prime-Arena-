@@ -12,6 +12,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Check required files
+        run: |
+          for f in main.dart google-services.json debug.keystore prime_arena_icon.png free_fire_max.png lone_wolf.jpg button.mp3 intro.mp3; do
+            if [ ! -f "$f" ]; then
+              echo "Repo ke root me ye file nahi mili: $f"
+              exit 1
+            fi
+          done
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -23,7 +32,7 @@ jobs:
           cache: true
 
       - name: Create Flutter project
-        run: flutter create --platforms=android --project-name prime_arena .
+        run: flutter create --org com.primearena --platforms=android --project-name prime_arena .
 
       - name: Prepare app files
         run: |
@@ -39,8 +48,8 @@ jobs:
             if [ -f "$f" ]; then cp "$f" assets/images/; fi
           done
 
-      - name: Add audioplayers
-        run: flutter pub add audioplayers
+      - name: Add packages
+        run: flutter pub add audioplayers firebase_core firebase_auth
 
       - name: Register assets
         run: |
@@ -60,6 +69,55 @@ jobs:
               raise SystemExit("uses-material-design line not found in pubspec.yaml")
           s = s.replace(marker, assets, 1)
           p.write_text(s)
+          PY
+
+      - name: Create Firebase options
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          pkg = "com.primearena.prime_arena"
+          d = json.load(open("google-services.json"))
+          client = None
+          for c in d.get("client", []):
+              if c["client_info"]["android_client_info"]["package_name"] == pkg:
+                  client = c
+          if client is None:
+              raise SystemExit("google-services.json me package " + pkg + " nahi mila. Firebase me Android app isi package name se banao.")
+          info = d["project_info"]
+          api_key = client["api_key"][0]["current_key"]
+          app_id = client["client_info"]["mobilesdk_app_id"]
+          code = (
+              "import 'package:firebase_core/firebase_core.dart';\n\n"
+              "class DefaultFirebaseOptions {\n"
+              "  static const FirebaseOptions currentPlatform = FirebaseOptions(\n"
+              "    apiKey: '" + api_key + "',\n"
+              "    appId: '" + app_id + "',\n"
+              "    messagingSenderId: '" + info["project_number"] + "',\n"
+              "    projectId: '" + info["project_id"] + "',\n"
+              "    storageBucket: '" + info.get("storage_bucket", "") + "',\n"
+              "  );\n"
+              "}\n"
+          )
+          Path("lib/firebase_options.dart").write_text(code)
+          print("firebase_options.dart created for", info["project_id"])
+          PY
+
+      - name: Patch Android settings
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          m = Path("android/app/src/main/AndroidManifest.xml")
+          t = m.read_text()
+          perm = '<uses-permission android:name="android.permission.INTERNET"/>'
+          if perm not in t:
+              t = t.replace("<application", perm + "\n    <application", 1)
+          m.write_text(t)
+          for name in ["build.gradle.kts", "build.gradle"]:
+              f = Path("android/app") / name
+              if f.exists():
+                  f.write_text(f.read_text().replace("flutter.minSdkVersion", "24"))
+          print("android patched")
           PY
 
       - name: Get packages
@@ -83,6 +141,12 @@ jobs:
 
       - name: Set app name
         run: sed -i 's/android:label="[^"]*"/android:label="Prime Arena"/' android/app/src/main/AndroidManifest.xml
+
+      - name: Use fixed signing key
+        run: |
+          mkdir -p ~/.android
+          cp debug.keystore ~/.android/debug.keystore
+          keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android | grep -E "SHA1|SHA256"
 
       - name: Build APK
         run: flutter build apk --release
