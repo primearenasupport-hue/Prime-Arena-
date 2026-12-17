@@ -678,144 +678,144 @@ class _WalletScreenState extends State<WalletScreen> {
                     }
                     await FeedbackService.tap();
                     if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('₹$amount selected (demo only — no payment).')),
-                      );
-                    }
-                  },
-                  child: Text(
-                    effectiveAmount != null && effectiveAmount > 0
-                        ? 'CONTINUE WITH ₹$effectiveAmount'
-                        : 'ADD CUSTOM AMOUNT',
-                    style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1),
+                                                ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('₹$amount selected (demo only — no payment).')),
+                          );
+                        }
+                      },
+                      child: Text(
+                        effectiveAmount != null && effectiveAmount > 0
+                            ? 'CONTINUE WITH ₹$effectiveAmount'
+                            : 'ADD CUSTOM AMOUNT',
+                        style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1),
+                      ),
+                    ),
                   ),
                 ),
-              ),
+                const SizedBox(height: 18),
+                Container(
+                  padding: const EdgeInsets.all(13),
+                  decoration: BoxDecoration(color: Colors.white.withOpacity(.06), borderRadius: BorderRadius.circular(14)),
+                  child: const Text(
+                    'Demo screen only — no money is collected and no payment is processed.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.white60, fontSize: 12),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 18),
-            Container(
-              padding: const EdgeInsets.all(13),
-              decoration: BoxDecoration(color: Colors.white.withOpacity(.06), borderRadius: BorderRadius.circular(14)),
-              child: const Text(
-                'Demo screen only — no money is collected and no payment is processed.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.white60, fontSize: 12),
+          ),
+        );
+      }
+    }
+
+    class SettingsScreen extends StatefulWidget {
+      const SettingsScreen({super.key});
+      @override
+      State<SettingsScreen> createState() => _SettingsScreenState();
+    }
+
+    class _SettingsScreenState extends State<SettingsScreen> {
+      @override
+      Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('SETTINGS')),
+        body: ListView(
+          padding: const EdgeInsets.all(18),
+          children: [
+            _settingTile(
+              icon: AppPrefs.sound ? Icons.volume_up_rounded : Icons.volume_off_rounded,
+              title: 'Button Sound',
+              subtitle: 'Play the supplied tap sound',
+              value: AppPrefs.sound,
+              onChanged: (v) async {
+                await FeedbackService.tap();
+                setState(() => AppPrefs.sound = v);
+              },
+            ),
+            const SizedBox(height: 12),
+            _settingTile(
+              icon: Icons.vibration_rounded,
+              title: 'Haptic Feedback',
+              subtitle: 'Vibrate on taps and actions',
+              value: AppPrefs.vibration,
+              onChanged: (v) {
+                setState(() => AppPrefs.vibration = v);
+                if (v) HapticFeedback.mediumImpact();
+              },
+            ),
+            const SizedBox(height: 20),
+            Card(
+              color: panel,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: purple.withOpacity(.45))),
+              child: ListTile(
+                leading: const Icon(Icons.info_outline_rounded, color: purple),
+                title: const Text('About'),
+                subtitle: const Text('App information and credits'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () async {
+                  await FeedbackService.tap();
+                  if (context.mounted) Navigator.push(context, MaterialPageRoute(builder: (_) => const AboutScreen()));
+                },
               ),
             ),
           ],
         ),
-      ),
-    );
-  }
-}
+      );
 
-class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key});
-  @override
-  State<SettingsScreen> createState() => _SettingsScreenState();
-}
+      Widget _settingTile({
+        required IconData icon,
+        required String title,
+        required String subtitle,
+        required bool value,
+        required ValueChanged<bool> onChanged,
+      }) {
+        return Container(
+          decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(18), border: Border.all(color: purple.withOpacity(.35))),
+          child: SwitchListTile(
+            secondary: Icon(icon, color: purple),
+            title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+            subtitle: Text(subtitle, style: const TextStyle(color: Colors.white54, fontSize: 12)),
+            value: value,
+            activeColor: red,
+            onChanged: onChanged,
+          ),
+        );
+      }
+    }
 
-class _SettingsScreenState extends State<SettingsScreen> {
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('SETTINGS')),
-    body: ListView(
-      padding: const EdgeInsets.all(18),
-      children: [
-        _settingTile(
-          icon: AppPrefs.sound ? Icons.volume_up_rounded : Icons.volume_off_rounded,
-          title: 'Button Sound',
-          subtitle: 'Play the supplied tap sound',
-          value: AppPrefs.sound,
-          onChanged: (v) async {
-            await FeedbackService.tap();
-            setState(() => AppPrefs.sound = v);
-          },
-        ),
-        const SizedBox(height: 12),
-        _settingTile(
-          icon: Icons.vibration_rounded,
-          title: 'Haptic Feedback',
-          subtitle: 'Vibrate on taps and actions',
-          value: AppPrefs.vibration,
-          onChanged: (v) {
-            setState(() => AppPrefs.vibration = v);
-            if (v) HapticFeedback.mediumImpact();
-          },
-        ),
-        const SizedBox(height: 20),
-        Card(
-          color: panel,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: purple.withOpacity(.45))),
-          child: ListTile(
-            leading: const Icon(Icons.info_outline_rounded, color: purple),
-            title: const Text('About'),
-            subtitle: const Text('App information and credits'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () async {
-              await FeedbackService.tap();
-              if (context.mounted) Navigator.push(context, MaterialPageRoute(builder: (_) => const AboutScreen()));
-            },
+    class AboutScreen extends StatelessWidget {
+      const AboutScreen({super.key});
+      @override
+      Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('ABOUT')),
+        body: Center(
+          child: Container(
+            margin: const EdgeInsets.all(22),
+            padding: const EdgeInsets.all(26),
+            width: double.infinity,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(24),
+              gradient: const LinearGradient(colors: [Color(0xFF3A1550), Color(0xFF171020)]),
+              border: Border.all(color: purple.withOpacity(.55)),
+            ),
+            child: const Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.emoji_events_rounded, size: 58, color: red),
+                SizedBox(height: 14),
+                Text('PRIME ARENA', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+                SizedBox(height: 24),
+                Text('Developer', style: TextStyle(color: Colors.white54)),
+                SizedBox(height: 4),
+                Text('henrycom', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                SizedBox(height: 18),
+                Text('Owner', style: TextStyle(color: Colors.white54)),
+                SizedBox(height: 4),
+                Text('primegamerzmax', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              ],
+            ),
           ),
         ),
-      ],
-    ),
-  );
-
-  Widget _settingTile({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required bool value,
-    required ValueChanged<bool> onChanged,
-  }) {
-    return Container(
-      decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(18), border: Border.all(color: purple.withOpacity(.35))),
-      child: SwitchListTile(
-        secondary: Icon(icon, color: purple),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-        subtitle: Text(subtitle, style: const TextStyle(color: Colors.white54, fontSize: 12)),
-        value: value,
-        activeColor: red,
-        onChanged: onChanged,
-      ),
-    );
-  }
-}
-
-class AboutScreen extends StatelessWidget {
-  const AboutScreen({super.key});
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('ABOUT')),
-    body: Center(
-      child: Container(
-        margin: const EdgeInsets.all(22),
-        padding: const EdgeInsets.all(26),
-        width: double.infinity,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(24),
-          gradient: const LinearGradient(colors: [Color(0xFF3A1550), Color(0xFF171020)]),
-          border: Border.all(color: purple.withOpacity(.55)),
-        ),
-        child: const Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.emoji_events_rounded, size: 58, color: red),
-            SizedBox(height: 14),
-            Text('PRIME ARENA', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
-            SizedBox(height: 24),
-            Text('Developer', style: TextStyle(color: Colors.white54)),
-            SizedBox(height: 4),
-            Text('henrycom', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            SizedBox(height: 18),
-            Text('Owner', style: TextStyle(color: Colors.white54)),
-            SizedBox(height: 4),
-            Text('primegamerzmax', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-          ],
-        ),
-      ),
-    ),
-  );
-}
+      );
+    }
                 
