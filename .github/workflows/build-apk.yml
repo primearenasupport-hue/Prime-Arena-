@@ -70,11 +70,14 @@ jobs:
       - name: Generate app icon
         run: |
           cat > flutter_launcher_icons.yaml <<'YAML'
+          flutter_icons:
+            android: true
+            ios: false
+            image_path: "assets/images/prime_arena_icon.png"
           flutter_launcher_icons:
             android: true
             ios: false
             image_path: "assets/images/prime_arena_icon.png"
-            min_sdk_android: 21
           YAML
           dart run flutter_launcher_icons:main
 
