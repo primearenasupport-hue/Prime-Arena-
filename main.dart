@@ -263,7 +263,6 @@ class TournamentScreen extends StatelessWidget {
   );
 }
 
-
 class WalletScreen extends StatefulWidget {
   const WalletScreen({super.key});
   @override
@@ -283,6 +282,9 @@ class _WalletScreenState extends State<WalletScreen> {
   @override
   Widget build(BuildContext context) {
     const amounts = [20, 50, 60, 80, 100, 150];
+    final int? effectiveAmount =
+        _custom.text.trim().isNotEmpty ? int.tryParse(_custom.text.trim()) : selectedAmount;
+
     return Scaffold(
       appBar: AppBar(title: const Text('ADD AMOUNT')),
       body: Container(
@@ -336,7 +338,7 @@ class _WalletScreenState extends State<WalletScreen> {
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, childAspectRatio: 2.5, crossAxisSpacing: 12, mainAxisSpacing: 12),
               itemBuilder: (context, index) {
                 final amount = amounts[index];
-                final active = selectedAmount == amount;
+                final active = selectedAmount == amount && _custom.text.trim().isEmpty;
                 return InkWell(
                   borderRadius: BorderRadius.circular(15),
                   onTap: () async {
@@ -371,21 +373,26 @@ class _WalletScreenState extends State<WalletScreen> {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
                   ),
                   onPressed: () async {
-                    final amount = int.tryParse(_custom.text.trim());
+                    final amount = effectiveAmount;
                     if (amount == null || amount <= 0) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Please enter a valid amount.')),
+                        const SnackBar(content: Text('Please enter or select a valid amount.')),
                       );
                       return;
                     }
                     await FeedbackService.tap();
-                    if (mounted) {
+                    if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(content: Text('₹$amount selected (demo only — no payment).')),
                       );
                     }
                   },
-                  child: const Text('ADD CUSTOM AMOUNT', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1)),
+                  child: Text(
+                    effectiveAmount != null && effectiveAmount > 0
+                        ? 'CONTINUE WITH ₹$effectiveAmount'
+                        : 'ADD CUSTOM AMOUNT',
+                    style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1),
+                  ),
                 ),
               ),
             ),
