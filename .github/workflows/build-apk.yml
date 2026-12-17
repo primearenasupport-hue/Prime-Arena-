@@ -49,7 +49,7 @@ jobs:
           done
 
       - name: Add packages
-        run: flutter pub add audioplayers firebase_core firebase_auth cloud_firestore
+        run: flutter pub add audioplayers firebase_core firebase_auth cloud_firestore url_launcher
 
       - name: Register assets
         run: |
@@ -112,6 +112,9 @@ jobs:
           perm = '<uses-permission android:name="android.permission.INTERNET"/>'
           if perm not in t:
               t = t.replace("<application", perm + "\n    <application", 1)
+          if 'paytmmp' not in t:
+              q = '<queries><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="upi"/></intent><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="paytmmp"/></intent><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="tez"/></intent><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="phonepe"/></intent></queries>'
+              t = t.replace('</manifest>', q + '\n</manifest>', 1)
           m.write_text(t)
           for name in ["build.gradle.kts", "build.gradle"]:
               f = Path("android/app") / name
