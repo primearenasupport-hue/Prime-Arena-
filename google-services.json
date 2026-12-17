@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "846088518275",
+    "project_id": "prime-arena-3ff94",
+    "storage_bucket": "prime-arena-3ff94.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:846088518275:android:9388a0fe583a40da22f9b6",
+        "android_client_info": {
+          "package_name": "com.primearena.prime_arena"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "846088518275-ihkmvq90iabgbqem5k9tqver4up646ii.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAVLdiinx0A78qDqGnT6XP6lJ-eVt69MXM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "846088518275-ihkmvq90iabgbqem5k9tqver4up646ii.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
