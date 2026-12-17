@@ -39,10 +39,8 @@ jobs:
             if [ -f "$f" ]; then cp "$f" assets/images/; fi
           done
 
-      - name: Add packages
-        run: |
-          flutter pub add audioplayers
-          flutter pub add --dev flutter_launcher_icons
+      - name: Add audioplayers
+        run: flutter pub add audioplayers
 
       - name: Register assets
         run: |
@@ -69,17 +67,19 @@ jobs:
 
       - name: Generate app icon
         run: |
-          cat > flutter_launcher_icons.yaml <<'YAML'
-          flutter_icons:
-            android: true
-            ios: false
-            image_path: "assets/images/prime_arena_icon.png"
-          flutter_launcher_icons:
-            android: true
-            ios: false
-            image_path: "assets/images/prime_arena_icon.png"
-          YAML
-          dart run flutter_launcher_icons:main
+          pip install pillow
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          python3 - <<'PY'
+          import os
+          from PIL import Image
+          sizes = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
+          src = Image.open("assets/images/prime_arena_icon.png").convert("RGBA")
+          for name, size in sizes.items():
+              folder = f"android/app/src/main/res/mipmap-{name}"
+              os.makedirs(folder, exist_ok=True)
+              src.resize((size, size), Image.LANCZOS).save(f"{folder}/ic_launcher.png")
+          print("icons written")
+          PY
 
       - name: Set app name
         run: sed -i 's/android:label="[^"]*"/android:label="Prime Arena"/' android/app/src/main/AndroidManifest.xml
