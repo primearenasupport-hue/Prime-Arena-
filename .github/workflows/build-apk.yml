@@ -76,7 +76,7 @@ jobs:
             image_path: "assets/images/prime_arena_icon.png"
             min_sdk_android: 21
           YAML
-          dart run flutter_launcher_icons
+          dart run flutter_launcher_icons:main
 
       - name: Set app name
         run: sed -i 's/android:label="[^"]*"/android:label="Prime Arena"/' android/app/src/main/AndroidManifest.xml
