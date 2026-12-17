@@ -122,6 +122,15 @@ jobs:
                   else:
                       s += "\n\nandroid {\n    lint {\n        checkReleaseBuilds false\n        abortOnError false\n    }\n}\n"
                   f.write_text(s)
+          # Maven Central 429 de raha hai, Google mirror use karo
+          mirror = 'maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2") }'
+          for rel in ["android/settings.gradle.kts", "android/build.gradle.kts"]:
+              g = Path(rel)
+              if g.exists():
+                  txt = g.read_text()
+                  txt = txt.replace("mavenCentral()", mirror)
+                  g.write_text(txt)
+                  print(rel, "mirror lag gaya")
           print("android patched, lint disabled")
           PY
 
@@ -154,18 +163,7 @@ jobs:
           keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android | grep -E "SHA1|SHA256"
 
       - name: Build APK
-        run: |
-          for i in 1 2 3; do
-            echo "Build try $i"
-            if flutter build apk --release; then
-              echo "Build kamyab ho gaya"
-              exit 0
-            fi
-            echo "Try $i fail hua, 60 second ruk kar dobara try karenge"
-            sleep 60
-          done
-          echo "3 try ke baad bhi build fail hua"
-          exit 1
+        run: flutter build apk --release
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
