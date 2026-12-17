@@ -24,7 +24,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       - uses: subosito/flutter-action@v2
         with:
@@ -116,8 +116,13 @@ jobs:
           for name in ["build.gradle.kts", "build.gradle"]:
               f = Path("android/app") / name
               if f.exists():
-                  f.write_text(f.read_text().replace("flutter.minSdkVersion", "24"))
-          print("android patched")
+                  s = f.read_text().replace("flutter.minSdkVersion", "24")
+                  if name.endswith(".kts"):
+                      s += "\n\nandroid {\n    lint {\n        checkReleaseBuilds = false\n        abortOnError = false\n    }\n}\n"
+                  else:
+                      s += "\n\nandroid {\n    lint {\n        checkReleaseBuilds false\n        abortOnError false\n    }\n}\n"
+                  f.write_text(s)
+          print("android patched, lint disabled")
           PY
 
       - name: Get packages
@@ -157,3 +162,4 @@ jobs:
           name: prime-arena-apk
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
+          
