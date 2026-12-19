@@ -55,7 +55,7 @@ jobs:
           done
 
       - name: Add packages
-        run: flutter pub add audioplayers firebase_core firebase_auth cloud_firestore url_launcher
+        run: flutter pub add audioplayers firebase_core firebase_auth cloud_firestore url_launcher share_plus image_picker
 
       - name: Register assets
         run: |
