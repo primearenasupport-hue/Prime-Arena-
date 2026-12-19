@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "846088518275-qnlk2n09jpihcm08eq3scf6u38dqak0l.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.primearena.prime_arena",
+            "certificate_hash": "d40355be8087441a121352a0dec07c71f7a5a946"
+          }
+        },
+        {
           "client_id": "846088518275-ihkmvq90iabgbqem5k9tqver4up646ii.apps.googleusercontent.com",
           "client_type": 3
         }
