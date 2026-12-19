@@ -26,6 +26,12 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Show SHA-1 for Google Sign In
+        run: |
+          echo '===== COPY THIS SHA-1 TO FIREBASE ====='
+          keytool -list -v -keystore debug.keystore -alias androiddebugkey -storepass android -keypass android | grep -E 'SHA1|SHA-1' || keytool -list -v -keystore debug.keystore -storepass android | grep -E 'SHA1|SHA-1'
+          echo '======================================='
+
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
