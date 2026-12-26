@@ -544,7 +544,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     setState(() => _busy = true);
     try {
       await FirebaseAuth.instance.createUserWithEmailAndPassword(email: email, password: password);
-      if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
+      if (mounted) { Navigator.of(context).popUntil((r) => r.isFirst); Navigator.push(context, MaterialPageRoute(builder: (_) => const ChristmasScreen())); }
       return;
     } catch (e) {
       if (mounted) showMsg(context, authErrorText(e));
@@ -835,17 +835,57 @@ class _DepositQrScreenState extends State<DepositQrScreen> {
 }
 
 
-class TapScale extends StatefulWidget {
-  final Widget child; const TapScale({super.key, required this.child});
-  @override State<TapScale> createState() => _TapScaleState();
+class TapScale extends StatefulWidget { final Widget child; const TapScale({super.key, required this.child}); @override State<TapScale> createState() => _TapScaleState(); }
+class _TapScaleState extends State<TapScale> { double scale = 1; @override Widget build(BuildContext context) => Listener(onPointerDown: (_) => setState(() => scale = 0.95), onPointerUp: (_) => setState(() => scale = 1), onPointerCancel: (_) => setState(() => scale = 1), child: AnimatedScale(scale: scale, duration: const Duration(milliseconds: 120), curve: Curves.easeOut, child: widget.child)); }
+class ChristmasScreen extends StatefulWidget { const ChristmasScreen({super.key}); @override State<ChristmasScreen> createState() => _ChristmasScreenState(); }
+class _ChristmasScreenState extends State<ChristmasScreen> with SingleTickerProviderStateMixin {
+  late final AnimationController c = AnimationController(vsync: this, duration: const Duration(seconds: 3))..repeat(reverse: true);
+  @override void dispose() { c.dispose(); super.dispose(); }
+  @override Widget build(BuildContext context) => Scaffold(backgroundColor: const Color(0xFF0B2E1F), body: Stack(children: [
+    Center(child: AnimatedBuilder(animation: c, builder: (_, __) => Transform.scale(scale: 1 + c.value * 0.08, child: Column(mainAxisSize: MainAxisSize.min, children: [
+      const Text('🎄', style: TextStyle(fontSize: 110)),
+      const Text('MERRY', style: TextStyle(fontSize: 44, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: 4)),
+      const Text('CHRISTMAS', style: TextStyle(fontSize: 44, fontWeight: FontWeight.w900, color: gold, letterSpacing: 4)),
+      const SizedBox(height: 12),
+      const Text('❄️  🎅  ⭐  🎁  ❄️', style: TextStyle(fontSize: 30)),
+      const SizedBox(height: 16),
+      const Padding(padding: EdgeInsets.symmetric(horizontal: 30), child: Text('Welcome to FF EMPIRE ESPORTS!\nPlay daily matches and win prizes.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white70, fontSize: 16, height: 1.5))),
+    ])))),
+    Positioned(top: 50, right: 18, child: IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded, color: Colors.white, size: 34))),
+    Positioned(left: 24, right: 24, bottom: 40, child: TapScale(child: ElevatedButton(onPressed: () => Navigator.pop(context), style: ElevatedButton.styleFrom(backgroundColor: const Color(0x66FFD700), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 18), side: const BorderSide(color: Colors.white, width: 1.5), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22))), child: const Text('CLOSE', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18))))),
+  ]));
 }
-class _TapScaleState extends State<TapScale> {
-  double scale = 1;
-  @override Widget build(BuildContext context) => Listener(
-    onPointerDown: (_) => setState(() => scale = 0.95),
-    onPointerUp: (_) => setState(() => scale = 1),
-    onPointerCancel: (_) => setState(() => scale = 1),
-    child: AnimatedScale(scale: scale, duration: const Duration(milliseconds: 120), curve: Curves.easeOut, child: widget.child));
+class RedeemCodeScreen extends StatefulWidget { const RedeemCodeScreen({super.key}); @override State<RedeemCodeScreen> createState() => _RedeemCodeScreenState(); }
+class _RedeemCodeScreenState extends State<RedeemCodeScreen> {
+  final codeCtrl = TextEditingController(); bool busy = false;
+  Future<void> redeem() async {
+    final code = codeCtrl.text.trim().toUpperCase(); final uid = myUid;
+    if (code.isEmpty || uid == null) { showMsg(context, 'Enter your code'); return; }
+    setState(() => busy = true);
+    try {
+      final ref = db.collection('redeemCodes').doc(code);
+      final amt = await db.runTransaction<int>((tx) async {
+        final snap = await tx.get(ref);
+        if (!snap.exists) throw 'Invalid code';
+        final m = snap.data() ?? {};
+        if (m['used'] == true) throw 'Code already used';
+        final a = (m['amount'] as num?)?.toInt() ?? 0;
+        tx.update(ref, {'used': true, 'usedBy': uid, 'usedAt': FieldValue.serverTimestamp()});
+        tx.set(db.collection('users').doc(uid), {'email': myEmail, 'balance': FieldValue.increment(a)}, SetOptions(merge: true));
+        return a;
+      });
+      codeCtrl.clear();
+      if (mounted) showMsg(context, '₹$amt added to your balance');
+    } catch (e) { if (mounted) showMsg(context, '$e'); }
+    if (mounted) setState(() => busy = false);
+  }
+  @override Widget build(BuildContext context) => Scaffold(backgroundColor: bg, appBar: AppBar(backgroundColor: Colors.transparent, title: const Text('Redeem Your Code')),
+    body: _bg(Padding(padding: const EdgeInsets.all(18), child: Column(children: [
+      const SizedBox(height: 30), const Icon(Icons.card_giftcard_rounded, size: 80, color: gold), const SizedBox(height: 20),
+      TextField(controller: codeCtrl, textCapitalization: TextCapitalization.characters, textAlign: TextAlign.center, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: 6), decoration: InputDecoration(hintText: 'ENTER CODE', filled: true, fillColor: const Color(0x40FFFFFF), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: const BorderSide(color: Colors.white, width: 1.5)), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: const BorderSide(color: gold, width: 2)))),
+      const SizedBox(height: 18),
+      TapScale(child: SizedBox(width: double.infinity, child: ElevatedButton(onPressed: busy ? null : redeem, style: ElevatedButton.styleFrom(backgroundColor: const Color(0x66FFD700), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 18), side: const BorderSide(color: Colors.white, width: 1.5), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22))), child: Text(busy ? 'Checking...' : 'REDEEM', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18))))),
+    ]))));
 }
 
 class ProfileScreen extends StatelessWidget {
@@ -1140,45 +1180,6 @@ class MyMatchesScreen extends StatelessWidget {
   }
 }
 
-
-class RedeemCodeScreen extends StatefulWidget {
-  const RedeemCodeScreen({super.key});
-  @override State<RedeemCodeScreen> createState() => _RedeemCodeScreenState();
-}
-class _RedeemCodeScreenState extends State<RedeemCodeScreen> {
-  final codeCtrl = TextEditingController(); bool busy = false;
-  Future<void> redeem() async {
-    final code = codeCtrl.text.trim().toUpperCase(); final uid = myUid;
-    if (code.isEmpty || uid == null) { showMsg(context, 'Enter your code'); return; }
-    setState(() => busy = true);
-    try {
-      final ref = db.collection('redeemCodes').doc(code);
-      final amt = await db.runTransaction<int>((tx) async {
-        final snap = await tx.get(ref);
-        if (!snap.exists) throw 'Invalid code';
-        final m = snap.data() ?? {};
-        if (m['used'] == true) throw 'Code already used';
-        final a = (m['amount'] as num?)?.toInt() ?? 0;
-        tx.update(ref, {'used': true, 'usedBy': uid, 'usedAt': FieldValue.serverTimestamp()});
-        tx.set(db.collection('users').doc(uid), {'email': myEmail, 'balance': FieldValue.increment(a)}, SetOptions(merge: true));
-        return a;
-      });
-      codeCtrl.clear();
-      if (mounted) showMsg(context, '₹$amt added to your balance');
-    } catch (e) { if (mounted) showMsg(context, '$e'); }
-    if (mounted) setState(() => busy = false);
-  }
-  @override Widget build(BuildContext context) => Scaffold(backgroundColor: bg, appBar: AppBar(backgroundColor: Colors.transparent, title: const Text('Redeem Your Code')),
-    body: _bg(Padding(padding: const EdgeInsets.all(18), child: Column(children: [
-      const SizedBox(height: 30),
-      const Icon(Icons.card_giftcard_rounded, size: 80, color: gold),
-      const SizedBox(height: 20),
-      TextField(controller: codeCtrl, textCapitalization: TextCapitalization.characters, textAlign: TextAlign.center, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, letterSpacing: 6), decoration: InputDecoration(hintText: 'ENTER CODE', filled: true, fillColor: const Color(0x40FFFFFF), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: const BorderSide(color: Colors.white, width: 1.5)), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: const BorderSide(color: gold, width: 2)))),
-      const SizedBox(height: 18),
-      TapScale(child: SizedBox(width: double.infinity, child: ElevatedButton(onPressed: busy ? null : redeem, style: ElevatedButton.styleFrom(backgroundColor: const Color(0x66FFD700), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 18), side: const BorderSide(color: Colors.white, width: 1.5), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22))), child: Text(busy ? 'Checking...' : 'REDEEM', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18))))),
-    ]))));
-}
-
 class AdminPanelTile extends StatelessWidget {
   const AdminPanelTile({super.key});
   @override Widget build(BuildContext context) {
@@ -1201,11 +1202,11 @@ class AdminPanelScreen extends StatefulWidget {
 }
 class _AdminPanelScreenState extends State<AdminPanelScreen> {
   final title = TextEditingController(); final prize = TextEditingController(); final fee = TextEditingController();
-  final perKillPrize = TextEditingController(); final matchDate = TextEditingController(); final codeAmount = TextEditingController(); String generatedCode = ''; final time = TextEditingController(); final roomId = TextEditingController(); final roomPass = TextEditingController(); final slots = TextEditingController(text: '50');
+  final perKillPrize = TextEditingController(); final matchDate = TextEditingController(); final codeAmount = TextEditingController(); final bonusOn = TextEditingController(); final bonusGet = TextEditingController(); String generatedCode = ''; String adminTab = 'matches'; final time = TextEditingController(); final roomId = TextEditingController(); final roomPass = TextEditingController(); final slots = TextEditingController(text: '50');
   String mode = 'BR CUSTOMS'; String format = 'Solo'; String status = 'upcoming'; bool busy = false;
   List<String> get formats => mode.contains('CS') ? ['1v1','2v2','3v3','4v4'] : (mode.contains('LONE') ? ['Solo 1v1','Duo 2v2'] : ['Solo','Duo','Squad']);
   int get autoSlots => format == '1v1' || format == 'Solo 1v1' ? 2 : (format == '2v2' || format == 'Duo 2v2' ? 4 : (format == '3v3' ? 6 : (format == '4v4' ? 8 : (int.tryParse(slots.text.trim()) ?? 50))));
-  @override void dispose() { for (final c in [title, prize, fee, perKillPrize, matchDate, codeAmount, time, roomId, roomPass, slots]) c.dispose(); super.dispose(); }
+  @override void dispose() { for (final c in [title, prize, fee, perKillPrize, matchDate, codeAmount, bonusOn, bonusGet, time, roomId, roomPass, slots]) c.dispose(); super.dispose(); }
   InputDecoration dec(String h) => InputDecoration(hintText: h, hintStyle: const TextStyle(color: Colors.white70), filled: true, fillColor: const Color(0x40FFFFFF), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: const BorderSide(color: Colors.white, width: 1.2)), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: const BorderSide(color: gold, width: 2)), border: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: const BorderSide(color: Colors.white, width: 1.2)));
   Future<void> createMatch() async {
     if (title.text.trim().isEmpty) { showMsg(context, 'Enter the match name'); return; }
@@ -1237,17 +1238,28 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
     final m = d.data() ?? {}; final amount = (m['amount'] as num?)?.toInt() ?? 0; final uid = m['uid'] as String? ?? '';
     try {
       if (ok && uid.isNotEmpty) {
+        var bonus = 0;
+        final cfg = await db.collection('config').doc('bonus').get();
+        final on = (cfg.data()?['depositAmount'] as num?)?.toInt() ?? 0;
+        final get = (cfg.data()?['bonusAmount'] as num?)?.toInt() ?? 0;
+        if (on > 0 && amount >= on) bonus = get;
         final batch = db.batch();
-        batch.set(db.collection('users').doc(uid), {'email': m['email'] ?? '', 'balance': FieldValue.increment(amount)}, SetOptions(merge: true));
-        batch.set(d.reference, {'status': 'approved'}, SetOptions(merge: true));
+        batch.set(db.collection('users').doc(uid), {'email': m['email'] ?? '', 'balance': FieldValue.increment(amount + bonus)}, SetOptions(merge: true));
+        batch.set(d.reference, {'status': 'approved', 'bonus': bonus}, SetOptions(merge: true));
         await batch.commit();
-      } else { await d.reference.set({'status': 'rejected'}, SetOptions(merge: true)); }
-      if (mounted) showMsg(context, ok ? '₹$amount added to balance' : 'Request rejected');
+        if (mounted) showMsg(context, bonus > 0 ? '₹$amount + ₹$bonus bonus added' : '₹$amount added to balance');
+      } else { await d.reference.set({'status': 'rejected'}, SetOptions(merge: true)); if (mounted) showMsg(context, 'Request rejected'); }
     } catch (e) { if (mounted) showMsg(context, 'Approve failed: $e'); }
   }
   @override Widget build(BuildContext context) {
     return Scaffold(backgroundColor: bg, appBar: AppBar(backgroundColor: Colors.transparent, title: const Text('Admin Panel')),
       body: _bg(ListView(padding: const EdgeInsets.all(16), children: [
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final t in [['matches','All Matches'],['requests','Requests'],['bonus','Bonus Deposit'],['code','Generate Code'],['users','User Analytics']])
+            TapScale(child: ChoiceChip(label: Text(t[1], style: const TextStyle(fontWeight: FontWeight.w900)), selected: adminTab == t[0], selectedColor: gold, backgroundColor: const Color(0x40FFFFFF), side: const BorderSide(color: Colors.white, width: 1.2), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)), onSelected: (_) => setState(() => adminTab = t[0]))),
+        ]),
+        const SizedBox(height: 20),
+        if (adminTab == 'matches') ...[
         const Text('Create New Match', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: gold)),
         const SizedBox(height: 12),
         TextField(controller: title, decoration: dec('Match name, e.g. Lone Wolf 1v1')),
@@ -1265,14 +1277,8 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
         Row(children: [Expanded(child: TextField(controller: roomId, decoration: dec('Room ID'))), const SizedBox(width: 10), Expanded(child: TextField(controller: roomPass, decoration: dec('Room Pass')))]),
         const SizedBox(height: 14),
         SizedBox(width: double.infinity, child: ElevatedButton(onPressed: busy ? null : createMatch, style: ElevatedButton.styleFrom(backgroundColor: gold, foregroundColor: Colors.black, padding: const EdgeInsets.symmetric(vertical: 16), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))), child: Text(busy ? 'Creating...' : 'Create Match', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)))),
-
-        const SizedBox(height: 26),
-        const Text('Generate Redeem Code', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: gold)),
-        const SizedBox(height: 12),
-        Row(children: [Expanded(child: TextField(controller: codeAmount, keyboardType: TextInputType.number, decoration: dec('Code Amount ₹'))), const SizedBox(width: 10),
-          TapScale(child: ElevatedButton(onPressed: generateCode, style: ElevatedButton.styleFrom(backgroundColor: const Color(0x66FFD700), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18), side: const BorderSide(color: Colors.white, width: 1.5), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22))), child: const Text('Generate Code', style: TextStyle(fontWeight: FontWeight.w900))))]),
-        if (generatedCode.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Container(width: double.infinity, padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: const Color(0x40FFFFFF), borderRadius: BorderRadius.circular(22), border: Border.all(color: Colors.white, width: 1.5)), child: Text('CODE: $generatedCode  (copied, send it to the player)', textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: gold, letterSpacing: 3)))),
-        const SizedBox(height: 26),
+        ],
+        if (adminTab == 'requests') ...[
         const Text('Withdrawal Requests (Pending)', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: gold)),
         StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
           stream: db.collection('withdrawals').where('status', isEqualTo: 'pending').snapshots(),
@@ -1308,6 +1314,8 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
               ])));
             }).toList());
           }),
+        ],
+        if (adminTab == 'matches') ...[
         const SizedBox(height: 26),
         const Text('All Matches', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: gold)),
         StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
@@ -1322,10 +1330,44 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                   IconButton(icon: Icon(m['status'] == 'live' ? Icons.stop_circle : Icons.play_circle, color: gold), tooltip: 'Live on/off', onPressed: () => d.reference.update({'status': m['status'] == 'live' ? 'upcoming' : 'live'})),
                   IconButton(icon: const Icon(Icons.meeting_room_rounded, color: gold), tooltip: 'Room ID / Pass', onPressed: () => editRoom(context, d)),
                   IconButton(icon: const Icon(Icons.emoji_events_rounded, color: gold), tooltip: 'Give Prize', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ParticipantsScreen(matchId: d.id, title: (m['title'] ?? 'Match').toString(), mode: '${m['mode'] ?? ''} ${m['format'] ?? ''}')))),
-                  IconButton(icon: const Icon(Icons.delete, color: Colors.red), onPressed: () => d.reference.delete()),
+                  IconButton(icon: const Icon(Icons.delete, color: Colors.red), onPressed: () => showDialog(context: context, builder: (_) => AlertDialog(backgroundColor: panel, title: const Text('Delete this match?'), actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')), TextButton(onPressed: () { d.reference.delete(); Navigator.pop(context); }, child: const Text('Delete', style: TextStyle(color: Colors.red)))]))),
                 ])));
             }).toList());
           }),
+        ],
+        if (adminTab == 'bonus') ...[
+          const Text('Bonus Deposit', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: gold)),
+          const SizedBox(height: 8),
+          const Text('Example: Deposit ₹20 par Bonus ₹5. Jab tum deposit approve karoge, bonus apne aap jud jayega.', style: TextStyle(color: Colors.white70)),
+          const SizedBox(height: 12),
+          StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(stream: db.collection('config').doc('bonus').snapshots(), builder: (context, snap) {
+            final d = snap.data?.data() ?? {};
+            return Text('Current: Deposit ₹${d['depositAmount'] ?? 0} par Bonus ₹${d['bonusAmount'] ?? 0}', style: const TextStyle(fontWeight: FontWeight.w900, color: gold));
+          }),
+          const SizedBox(height: 12),
+          Row(children: [Expanded(child: TextField(controller: bonusOn, keyboardType: TextInputType.number, decoration: dec('Deposit Amount ₹'))), const SizedBox(width: 10), Expanded(child: TextField(controller: bonusGet, keyboardType: TextInputType.number, decoration: dec('Bonus Amount ₹')))]),
+          const SizedBox(height: 14),
+          TapScale(child: SizedBox(width: double.infinity, child: ElevatedButton(onPressed: () async { await db.collection('config').doc('bonus').set({'depositAmount': int.tryParse(bonusOn.text.trim()) ?? 0, 'bonusAmount': int.tryParse(bonusGet.text.trim()) ?? 0}); if (mounted) showMsg(context, 'Bonus saved'); }, style: ElevatedButton.styleFrom(backgroundColor: const Color(0x66FFD700), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 16), side: const BorderSide(color: Colors.white, width: 1.5), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22))), child: const Text('Save Bonus', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16))))),
+        ],
+        if (adminTab == 'code') ...[
+          const Text('Generate Redeem Code', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: gold)),
+          const SizedBox(height: 12),
+          Row(children: [Expanded(child: TextField(controller: codeAmount, keyboardType: TextInputType.number, decoration: dec('Code Amount ₹'))), const SizedBox(width: 10),
+            TapScale(child: ElevatedButton(onPressed: generateCode, style: ElevatedButton.styleFrom(backgroundColor: const Color(0x66FFD700), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18), side: const BorderSide(color: Colors.white, width: 1.5), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22))), child: const Text('Generate Code', style: TextStyle(fontWeight: FontWeight.w900))))]),
+          if (generatedCode.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Container(width: double.infinity, padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: const Color(0x40FFFFFF), borderRadius: BorderRadius.circular(22), border: Border.all(color: Colors.white, width: 1.5)), child: Text('CODE: $generatedCode  (copied)', textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: gold, letterSpacing: 3)))),
+        ],
+        if (adminTab == 'users') ...[
+          const Text('User Analytics', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: gold)),
+          const SizedBox(height: 12),
+          StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(stream: db.collection('users').snapshots(), builder: (context, snap) {
+            final docs = snap.data?.docs ?? [];
+            return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Container(width: double.infinity, padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: const Color(0x40FFFFFF), borderRadius: BorderRadius.circular(22), border: Border.all(color: Colors.white, width: 1.5)), child: Text('Total Registered Users: ${docs.length}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: gold))),
+              const SizedBox(height: 12),
+              ...docs.map((d) => Card(color: panel, child: ListTile(leading: const Icon(Icons.person_rounded, color: gold), title: Text('${d.data()['email'] ?? ''}'), subtitle: Text('Balance ₹${d.data()['balance'] ?? 0}')))),
+            ]);
+          }),
+        ],
       ])));
   }
 }
@@ -1717,7 +1759,7 @@ class _SlotScreenState extends State<SlotScreen> {
                 final isBooked = booked.contains(slot); final isMine = selected == slot;
                 return GestureDetector(
                   onTap: isBooked ? null : () async { await FeedbackService.tap(); setState(() => selected = slot); },
-                  child: Container(decoration: BoxDecoration(color: isMine ? const Color(0x99FFD700) : (isBooked ? Colors.red.withOpacity(.35) : const Color(0x40FFFFFF)), borderRadius: BorderRadius.circular(22), border: Border.all(color: isMine ? gold : Colors.white, width: 1.5), boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 8, offset: Offset(0, 4))]),
+                  child: Container(decoration: BoxDecoration(color: isMine ? const Color(0x99FFD700) : (isBooked ? Colors.red.withOpacity(.35) : const Color(0x40FFFFFF)), borderRadius: BorderRadius.circular(22), border: Border.all(color: isMine ? gold : Colors.white, width: 1.5)),
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                       Text('$slot', style: TextStyle(fontWeight: FontWeight.w900, color: isMine ? Colors.black : Colors.white)),
                       if (isBooked || isMine) Icon(Icons.check_circle_rounded, size: 18, color: isMine ? Colors.black : Colors.red),
