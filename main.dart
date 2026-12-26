@@ -647,6 +647,7 @@ class _HomeTab extends StatelessWidget {
       Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
         const Text('👑 FF EMPIRE ESPORTS', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: gold)),
         Row(children: [
+          TapScale(child: IconButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen())), icon: const Icon(Icons.notifications_rounded, color: gold))),
           GestureDetector(onTap: () => go(3), child: Chip(backgroundColor: panel, label: const BalanceText(prefix: '🪙 ₹'))),
           IconButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen())), icon: const Icon(Icons.settings_rounded)),
         ]),
@@ -773,6 +774,7 @@ class _WalletScreenState extends State<WalletScreen> {
   @override Widget build(BuildContext context) {
     final methods = ['UPI','Paytm','Google Pay','PhonePe'];
     return _bg(SafeArea(child: ListView(padding: const EdgeInsets.all(16), children: [
+      const BonusBanner(),
       Text(deposit ? 'Deposit' : 'Withdrawal', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
       const SizedBox(height: 12),
       Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), gradient: const LinearGradient(colors: [Color(0xFF5A00C8), Color(0xFF2A005E)]), border: Border.all(color: gold.withOpacity(.6))),
@@ -837,6 +839,28 @@ class _DepositQrScreenState extends State<DepositQrScreen> {
 
 class TapScale extends StatefulWidget { final Widget child; const TapScale({super.key, required this.child}); @override State<TapScale> createState() => _TapScaleState(); }
 class _TapScaleState extends State<TapScale> { double scale = 1; @override Widget build(BuildContext context) => Listener(onPointerDown: (_) => setState(() => scale = 0.95), onPointerUp: (_) => setState(() => scale = 1), onPointerCancel: (_) => setState(() => scale = 1), child: AnimatedScale(scale: scale, duration: const Duration(milliseconds: 120), curve: Curves.easeOut, child: widget.child)); }
+class BonusBanner extends StatelessWidget { const BonusBanner({super.key}); @override Widget build(BuildContext context) => StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(stream: db.collection('config').doc('bonus').snapshots(), builder: (context, snap) { final d = snap.data?.data() ?? {}; final on = (d['depositAmount'] as num?)?.toInt() ?? 0; final get = (d['bonusAmount'] as num?)?.toInt() ?? 0; if (on <= 0 || get <= 0) return const SizedBox.shrink(); return Container(width: double.infinity, margin: const EdgeInsets.only(bottom: 14), padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: const Color(0x66FFD700), borderRadius: BorderRadius.circular(22), border: Border.all(color: Colors.white, width: 1.5)), child: Text('🎁 BONUS OFFER\nDeposit ₹$on and get ₹$get BONUS free!', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17, height: 1.4))); }); }
+class NotificationsScreen extends StatelessWidget { const NotificationsScreen({super.key}); @override Widget build(BuildContext context) {
+  final uid = myUid;
+  return Scaffold(backgroundColor: bg, appBar: AppBar(backgroundColor: Colors.transparent, title: const Text('Notifications')),
+  body: _bg(ListView(padding: const EdgeInsets.all(16), children: [
+    const BonusBanner(),
+    Card(color: panel, child: const ListTile(leading: Icon(Icons.campaign_rounded, color: gold), title: Text('Important Information', style: TextStyle(fontWeight: FontWeight.bold)), subtitle: Text('Enter your exact game name while joining. Room ID and Password will appear here and in My Matches before match time. No hacking, no teaming.'))),
+    const SizedBox(height: 14),
+    const Text('Your Room ID / Password', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: gold)),
+    const SizedBox(height: 10),
+    if (uid == null) const Text('Login first', style: TextStyle(color: Colors.white60)) else
+    StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(stream: db.collection('users').doc(uid).collection('myMatches').snapshots(), builder: (context, snap) {
+      final docs = snap.data?.docs ?? [];
+      if (docs.isEmpty) return const Text('No joined matches yet. Join a match, Room ID will show here.', style: TextStyle(color: Colors.white60));
+      return Column(children: docs.map((d) => StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(stream: db.collection('matches').doc(d.id).snapshots(), builder: (context, ms) {
+        final m = ms.data?.data() ?? {};
+        final rid = (m['roomId'] ?? '').toString(); final rpass = (m['roomPass'] ?? '').toString();
+        return Card(color: panel, child: ListTile(leading: const Icon(Icons.meeting_room_rounded, color: gold), title: Text('${m['title'] ?? d.data()['title'] ?? 'Match'}', style: const TextStyle(fontWeight: FontWeight.bold)), subtitle: Text(rid.isEmpty ? 'Room ID will appear here before the match' : 'Room ID: $rid\nPassword: $rpass')));
+      })).toList());
+    }),
+  ])));
+} }
 class ChristmasScreen extends StatefulWidget { const ChristmasScreen({super.key}); @override State<ChristmasScreen> createState() => _ChristmasScreenState(); }
 class _ChristmasScreenState extends State<ChristmasScreen> with SingleTickerProviderStateMixin {
   late final AnimationController c = AnimationController(vsync: this, duration: const Duration(seconds: 3))..repeat(reverse: true);
@@ -846,9 +870,7 @@ class _ChristmasScreenState extends State<ChristmasScreen> with SingleTickerProv
       const Text('🎄', style: TextStyle(fontSize: 110)),
       const Text('MERRY', style: TextStyle(fontSize: 44, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: 4)),
       const Text('CHRISTMAS', style: TextStyle(fontSize: 44, fontWeight: FontWeight.w900, color: gold, letterSpacing: 4)),
-      const SizedBox(height: 12),
-      const Text('❄️  🎅  ⭐  🎁  ❄️', style: TextStyle(fontSize: 30)),
-      const SizedBox(height: 16),
+      const SizedBox(height: 12), const Text('❄️  🎅  ⭐  🎁  ❄️', style: TextStyle(fontSize: 30)), const SizedBox(height: 16),
       const Padding(padding: EdgeInsets.symmetric(horizontal: 30), child: Text('Welcome to FF EMPIRE ESPORTS!\nPlay daily matches and win prizes.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white70, fontSize: 16, height: 1.5))),
     ])))),
     Positioned(top: 50, right: 18, child: IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded, color: Colors.white, size: 34))),
@@ -1202,7 +1224,7 @@ class AdminPanelScreen extends StatefulWidget {
 }
 class _AdminPanelScreenState extends State<AdminPanelScreen> {
   final title = TextEditingController(); final prize = TextEditingController(); final fee = TextEditingController();
-  final perKillPrize = TextEditingController(); final matchDate = TextEditingController(); final codeAmount = TextEditingController(); final bonusOn = TextEditingController(); final bonusGet = TextEditingController(); String generatedCode = ''; String adminTab = 'matches'; final time = TextEditingController(); final roomId = TextEditingController(); final roomPass = TextEditingController(); final slots = TextEditingController(text: '50');
+  final perKillPrize = TextEditingController(); final matchDate = TextEditingController(); final codeAmount = TextEditingController(); final bonusOn = TextEditingController(); final bonusGet = TextEditingController(); String generatedCode = ''; String adminTab = 'create'; final time = TextEditingController(); final roomId = TextEditingController(); final roomPass = TextEditingController(); final slots = TextEditingController(text: '50');
   String mode = 'BR CUSTOMS'; String format = 'Solo'; String status = 'upcoming'; bool busy = false;
   List<String> get formats => mode.contains('CS') ? ['1v1','2v2','3v3','4v4'] : (mode.contains('LONE') ? ['Solo 1v1','Duo 2v2'] : ['Solo','Duo','Squad']);
   int get autoSlots => format == '1v1' || format == 'Solo 1v1' ? 2 : (format == '2v2' || format == 'Duo 2v2' ? 4 : (format == '3v3' ? 6 : (format == '4v4' ? 8 : (int.tryParse(slots.text.trim()) ?? 50))));
@@ -1255,11 +1277,11 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
     return Scaffold(backgroundColor: bg, appBar: AppBar(backgroundColor: Colors.transparent, title: const Text('Admin Panel')),
       body: _bg(ListView(padding: const EdgeInsets.all(16), children: [
         Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final t in [['matches','All Matches'],['requests','Requests'],['bonus','Bonus Deposit'],['code','Generate Code'],['users','User Analytics']])
+          for (final t in [['create','Create Match'],['all','All Matches'],['requests','Requests'],['bonus','Bonus Deposit'],['code','Generate Code'],['users','User Analytics']])
             TapScale(child: ChoiceChip(label: Text(t[1], style: const TextStyle(fontWeight: FontWeight.w900)), selected: adminTab == t[0], selectedColor: gold, backgroundColor: const Color(0x40FFFFFF), side: const BorderSide(color: Colors.white, width: 1.2), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)), onSelected: (_) => setState(() => adminTab = t[0]))),
         ]),
         const SizedBox(height: 20),
-        if (adminTab == 'matches') ...[
+        if (adminTab == 'create') ...[
         const Text('Create New Match', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: gold)),
         const SizedBox(height: 12),
         TextField(controller: title, decoration: dec('Match name, e.g. Lone Wolf 1v1')),
@@ -1315,8 +1337,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
             }).toList());
           }),
         ],
-        if (adminTab == 'matches') ...[
-        const SizedBox(height: 26),
+        if (adminTab == 'all') ...[
         const Text('All Matches', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: gold)),
         StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
           stream: db.collection('matches').orderBy('createdAt', descending: true).snapshots(),
@@ -1338,7 +1359,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
         if (adminTab == 'bonus') ...[
           const Text('Bonus Deposit', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: gold)),
           const SizedBox(height: 8),
-          const Text('Example: Deposit ₹20 par Bonus ₹5. Jab tum deposit approve karoge, bonus apne aap jud jayega.', style: TextStyle(color: Colors.white70)),
+          const Text('Example: Deposit ₹20 par Bonus ₹5. Ye offer bande ko Wallet aur Notifications me dikhega. Approve karne par bonus apne aap jud jayega.', style: TextStyle(color: Colors.white70)),
           const SizedBox(height: 12),
           StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(stream: db.collection('config').doc('bonus').snapshots(), builder: (context, snap) {
             final d = snap.data?.data() ?? {};
